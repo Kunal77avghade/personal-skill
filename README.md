@@ -4,7 +4,7 @@ Personal [Claude Code](https://claude.com/claude-code) skills that teach Claude 
 
 | Skill | What it covers |
 |---|---|
-| [`kunal-coding-style`](kunal-coding-style/SKILL.md) | How code looks: guard-first shape, compact helpers, reuse, comments, logging, per-language conventions (TypeScript/NestJS, Python, Go). |
+| [`kunal-coding-style`](kunal-coding-style/SKILL.md) | How code looks: names, guard-first shape, reuse, patterns, comments. Per-language files in `languages/` load only when needed. |
 | [`kunal-best-practices`](kunal-best-practices/SKILL.md) | How a change is made safely: planning, design for failure, error classes and bounded retries, async cleanup, security, compatibility, durable workflows, testing, PRs. |
 | [`kunal-pr-review`](kunal-pr-review/SKILL.md) | How PRs get reviewed: gather diffs, split big ones across parallel reviewers, verify every finding, post short natural inline comments, optional HLD/LLD doc. |
 

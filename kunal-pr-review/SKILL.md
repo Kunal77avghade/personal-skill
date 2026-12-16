@@ -1,88 +1,54 @@
 ---
 name: kunal-pr-review
-description: Kunal Avghade's way of reviewing pull requests: pull every PR's diff, split big ones across parallel reviewers, verify each finding against the code at the PR head, then post short, natural inline comments on the exact lines as one COMMENT review per PR. Optionally write an HLD/LLD design doc with diagrams. Use when Kunal asks to review PRs, "analyse the PRs and comment on lines", or review a multi-repo change.
+description: Kunal's PR review workflow. Pull diffs, split big PRs across reviewers, verify every finding, and post short natural inline comments as one COMMENT review per PR. Can also write an HLD/LLD doc. Use when asked to review PRs or comment on lines.
 ---
 
-# Kunal's PR review
+# PR review
 
-Find the real problems, check each one yourself, and leave comments a teammate would actually write.
-Also load `kunal-coding-style` and `kunal-best-practices`, plus the repo's own review rules if it has any.
+Find the real problems, check each one yourself, and write comments like a teammate.
+Also apply the repo's own review rules if it has any.
 
 ## 1. Gather
+- For each PR, get the metadata (head sha, size, existing comments) and save `gh pr diff` output to the scratchpad. Skip anything someone already said.
+- Fetch the head without checking out: `git -C repo fetch origin pull/N/head:refs/remotes/review/pr-N`.
+- Read code with `git show "review/pr-N:path" | sed -n 'a,bp'`, only around the hunks. Open a whole file only when the logic needs it.
+- Never check out, edit or push the author's branch.
 
-- For each PR, get the metadata (title, author, size, head sha, existing reviews and comments) and the diff:
-  `gh pr view N -R owner/repo --json ...` and `gh pr diff N -R owner/repo > repo.diff` into the scratchpad.
-- Read existing review comments so you don't repeat them.
-- Fetch the head into the local clone without checking it out:
-  `git -C repo fetch origin pull/N/head:refs/remotes/review/pr-N main:refs/remotes/review/main`.
-  Read code with `git show review/pr-N:path`. Never check out, edit, commit or push the author's branch.
-- In zsh, write `"review/pr-N:$path"` with quotes, because a bare `$R:s...` is read as a history modifier.
+## 2. Split, only when it pays
+- Under about 1500 diff lines total: review it yourself, with no subagents.
+- Bigger: give each parallel reviewer a narrow file list, up to about 5 of them. Write one brief file they all read. Don't paste the brief into each prompt.
+- The brief covers:
+  - the feature and the one claim to protect;
+  - the read-only refs;
+  - what counts: bugs, leaks, races, wrong filters, N+1 queries, swallowed errors, contract breaks, team rule breaks;
+  - "verify before reporting, drop anything unsure";
+  - the output: JSON `{repo, pr, path, line, severity, comment}` plus 10 lines of design notes only if a doc is wanted;
+  - "line = new-file line inside a hunk";
+  - a cap of about 12 findings per area;
+  - the comment style below.
 
-## 2. Split the work
-
-- Review small PRs (under about 800 diff lines) yourself.
-- For big ones, start parallel reviewers, each with a narrow file list. Keep it under about 6.
-- Write one shared brief file and point every reviewer at it. The brief covers:
-  - what the feature is and the one claim to protect (for example "with the flag off, nothing changes");
-  - how to read code (the refs above, read-only);
-  - what counts: correctness bugs, data leaks, races, missing awaits, wrong filters, N+1 queries, swallowed errors, contract breaks, and team rule breaks; style nits only when they break a rule;
-  - the output: a JSON list of `{repo, pr, path, line, severity, comment}`, plus 10-20 lines of design notes;
-  - the line rule: `line` is the new-file line number, and it must sit inside a diff hunk;
-  - the comment style from section 4.
-
-## 3. Verify before posting
-
-- Open the code yourself for every bug-level finding and every surprising claim. A reviewer's report is a lead, not proof.
-- Drop findings that are wrong or that you can't confirm. Soften any that hold only in some cases.
-- If two findings describe the same problem, keep one.
-- Run a script that checks each `(path, line)` is an added or context line in that PR's diff. GitHub rejects comments on lines outside a hunk.
+## 3. Verify
+- Re-open the code for every bug-level or surprising claim. A reviewer's report is a lead, not proof.
+- Drop anything wrong or unconfirmed, soften anything partial, and merge duplicates.
+- Run a script to check each `(path, line)` is a `+` or context line in that PR's diff.
 
 ## 4. Comment style
+- 1 to 3 short sentences: the concrete failing case, then the fix. Casual and plain, lowercase is fine.
+- No headings, bold, lists, em dashes, praise, "Consider…", "It's worth noting".
+- When unsure of the intent, ask: "if that's not intended, move X above Y?"
 
-- 1 to 3 short sentences: the problem, then the fix. Plain English, casual and direct, lowercase is fine.
-- Name the concrete case: what input or state goes wrong, and what happens.
-- No headings, bold, bullet lists, em dashes, praise, "Consider...", "It's worth noting", or "Potential issue:".
-- Ask a question when you're unsure of the intent: "if that's not intended, move X above Y?"
-
-Good:
-- "this only ever writes tuples, never removes them. if a delete gets lost the removed member keeps access. retry deletes or have the heal diff and delete extras."
-- "import inside the function, move it to the top."
-
-Bad:
-- "**Potential issue:** This could lead to unexpected behaviour. Consider refactoring to improve robustness."
+Good: "this only writes tuples, never removes them. a lost delete keeps the removed member's access. retry deletes or diff and delete extras."
+Bad: "**Potential issue:** This could lead to unexpected behaviour. Consider refactoring."
 
 ## 5. Post
+- Send one review per PR: `gh api -X POST repos/O/R/pulls/N/reviews --input -` with `{commit_id, event: "COMMENT", body, comments: [{path, line, side: "RIGHT", body}]}`.
+- The body is one or two plain lines on the main theme.
+- Never approve or request changes unless asked, and add no AI attribution.
+- Report each review URL and comment count.
 
-- Post one review per PR with `event: "COMMENT"`. Never approve or request changes unless Kunal says so.
-- Use `gh api -X POST repos/O/R/pulls/N/reviews --input -` with
-  `{commit_id: <head sha>, event: "COMMENT", body: <one or two lines>, comments: [{path, line, side: "RIGHT", body}]}`.
-- The review body is one or two plain lines on the main theme. Don't list every finding again.
-- No AI or tool attribution anywhere.
-- Report each review URL and comment count back to Kunal.
-
-## 6. Design doc (when asked)
-
-- Write it as a page, and publish it if a publishing tool is available. Hand-draw diagrams in inline SVG, with no Mermaid.
-- Open with a conclusion: what it is, what the reader must know, and the safe deploy order.
-- HLD covers:
-  - a context diagram of who calls whom, with labelled arrows;
-  - a responsibilities table per repo;
-  - access or authz layers;
-  - the data model;
-  - the "feature off" behaviour;
-  - the rollout timeline.
-- LLD covers:
-  - one request traced through the main service;
-  - async and permission flows;
-  - how IDs or context propagate across services;
-  - state flows (approval, promotion, backfill);
-  - key modules with their file paths.
-- End with an open-issues table built from the verified review findings.
-- Use simple words and short sections, and caption every diagram with the one thing it shows.
-
-## Done when
-
-- [ ] Every finding was checked against the head code, and every line sits inside the diff.
-- [ ] Comments are short and natural, with no duplicates of existing comments.
-- [ ] There is one COMMENT review per PR, and its URL is reported.
-- [ ] Nothing in the author's branches was changed.
+## 6. Design doc (only if asked)
+- Write a page with hand-drawn inline SVG diagrams, no Mermaid. Publish it if a tool is available.
+- Open with the conclusion and the safe deploy order.
+- HLD: context diagram with labelled arrows, a per-repo responsibilities table, access layers, data model, feature-off behaviour, rollout.
+- LLD: one request traced through, async and permission flows, how context propagates, state flows, key files.
+- End with an open-issues table built from the verified findings. Give every diagram a one-line caption.
