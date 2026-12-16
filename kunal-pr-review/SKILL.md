@@ -1,6 +1,6 @@
 ---
 name: kunal-pr-review
-description: Kunal's PR review workflow. Pull diffs, split big PRs across reviewers, verify every finding, and post short natural inline comments as one COMMENT review per PR. Can also write an HLD/LLD doc. Use when asked to review PRs or comment on lines.
+description: Kunal's PR review workflow. Pull diffs, split big PRs across reviewers, verify every finding, and post short natural inline comments as one COMMENT review per PR. Offers an HLD/LLD doc for big features. Use when asked to review PRs or comment on lines.
 ---
 
 # PR review
@@ -46,7 +46,9 @@ Bad: "**Potential issue:** This could lead to unexpected behaviour. Consider ref
 - Never approve or request changes unless asked, and add no AI attribution.
 - Report each review URL and comment count.
 
-## 6. Design doc (only if asked)
+## 6. Design doc (big features, ask first)
+- Big feature: spans more than one repo, adds a migration, a new flow or a shared format or event change, or about 1500+ diff lines in total. Small PRs get comments only.
+- For a big feature, after posting, always ask a yes or no: "want a design doc for this?" Write it only on yes. Skip the question for small PRs. Write it anyway if the user already asked for one.
 - Write a page with hand-drawn inline SVG diagrams, no Mermaid. Publish it if a tool is available.
 - Open with the conclusion and the safe deploy order.
 - HLD: context diagram with labelled arrows, a per-repo responsibilities table, access layers, data model, feature-off behaviour, rollout.
