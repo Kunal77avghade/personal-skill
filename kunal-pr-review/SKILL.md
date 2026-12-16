@@ -43,8 +43,14 @@ Bad: "**Potential issue:** This could lead to unexpected behaviour. Consider ref
 ## 5. Post
 - Send one review per PR: `gh api -X POST repos/O/R/pulls/N/reviews --input -` with `{commit_id, event: "COMMENT", body, comments: [{path, line, side: "RIGHT", body}]}`.
 - The body is one or two plain lines on the main theme.
-- Never approve or request changes unless asked, and add no AI attribution.
+- Never request changes, and add no AI attribution. Approve only as in re-review below.
 - Report each review URL and comment count.
+
+## Re-review
+- Fetch with `+pull/N/head:refs/remotes/review/pr-N`, since branches get rebased. Review only the new commits.
+- Check each earlier comment against the code, not the "fixed" reply or resolved state.
+- Not fixed: reply on that thread in one line. New bugs: post as a fresh COMMENT review.
+- Every comment fixed and nothing new: approve with `event: "APPROVE"` and a one-line body.
 
 ## 6. Design doc (big features, ask first)
 - Big feature: spans more than one repo, adds a migration, a new flow or a shared format or event change, or about 1500+ diff lines in total. Small PRs get comments only.
